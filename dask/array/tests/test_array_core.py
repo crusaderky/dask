@@ -3121,6 +3121,63 @@ def test_asarray_chunks():
         assert d.npartitions > 1
 
 
+def test_asarray_copy_none():
+    np_x = np.arange(4)
+    assert_eq(da.asarray(np_x, copy=None), np_x)
+    assert_eq(da.asarray([1, 2], copy=None), np.array([1, 2]))
+
+    x = da.asarray(np_x)
+    assert da.asarray(x, copy=None) is x
+
+
+def test_asarray_copy_true_list():
+    result = da.asarray([1, 2], copy=True)
+    assert result.name == da.asarray([1, 2]).name
+    assert_eq(result, np.array([1, 2]))
+
+
+def test_asarray_copy_true_array():
+    np_x = np.arange(4)
+    x = da.asarray(np_x)
+
+    result = da.asarray(x, copy=True)
+    assert result is not x
+    assert_eq(result, x)
+
+    x[0] = 42
+    assert_eq(result, np_x)
+
+
+def test_asarray_copy_true_buffer():
+    np_x = np.arange(4)
+    result = da.asarray(np_x, copy=True)
+    np_x[0] = 42
+    assert_eq(result, np.arange(4))
+
+    masked = np.ma.array([1, 2], mask=[False, True])
+    result = da.asarray(masked, copy=True)
+    masked.data[0] = 42
+    masked.mask[1] = False
+    assert_eq(result, np.ma.array([1, 2], mask=[False, True]))
+
+    buf = bytearray(b"abc")
+    result = da.asarray(memoryview(buf), copy=True)
+    buf[0] = ord("z")
+    assert_eq(result, np.array([ord("a"), ord("b"), ord("c")], dtype=np.uint8))
+
+
+def test_asarray_copy_false_array():
+    x = da.asarray([1, 2, 3])
+    assert da.asarray(x, copy=False) is x
+    assert da.asarray(x, dtype=np.float64, copy=False) is x
+
+
+@pytest.mark.parametrize("obj", [1, [1, 2], np.arange(3), memoryview(b"abc")])
+def test_asarray_copy_false_non_array(obj):
+    with pytest.raises(ValueError, match="Unable to avoid copy"):
+        da.asarray(obj, copy=False)
+
+
 @pytest.mark.filterwarnings("ignore:the matrix subclass")
 def test_asanyarray():
     x = np.matrix([1, 2, 3])
@@ -5642,6 +5699,20 @@ def test_scipy_sparse_concatenate(axis, container):
         z_expected = sp_concatenate([cls(e.compute()) for e in xs])
 
         assert (z != z_expected).nnz == 0
+
+
+def test_scipy_sparse_asarray_copy():
+    sp = pytest.importorskip("scipy.sparse")
+
+    mtx = sp.csr_matrix([[1, 2], [3, 4]])
+    result = da.asarray(mtx, copy=True)
+    mtx.data[0] = 42
+    np.testing.assert_array_equal(
+        result.compute().toarray(), np.array([[1, 2], [3, 4]])
+    )
+
+    with pytest.raises(ValueError, match="Unable to avoid copy"):
+        da.asarray(mtx, copy=False)
 
 
 @pytest.mark.parametrize("func", [da.asarray, da.asanyarray])

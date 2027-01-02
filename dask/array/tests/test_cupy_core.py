@@ -662,6 +662,17 @@ def test_setitem_errs():
     dx = da.from_array(x, chunks=(2, 3))
 
 
+def test_asarray_copy():
+    x = cupy.arange(4)
+    result = da.asarray(x, copy=True)
+    assert isinstance(result._meta, cupy.ndarray)
+    x[0] = 42
+    assert_eq(result, cupy.asarray([0, 1, 2, 3]))
+
+    with pytest.raises(ValueError, match="Unable to avoid copy"):
+        da.asarray(x, copy=False)
+
+
 @pytest.mark.parametrize("xp", [np, da])
 @pytest.mark.parametrize("orig_arr", [np.array, da.array])
 @pytest.mark.parametrize("array_func", ["array", "asarray", "asanyarray"])

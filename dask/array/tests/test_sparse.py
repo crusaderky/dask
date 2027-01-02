@@ -163,6 +163,19 @@ def test_from_array():
     assert isinstance(d.compute(), sparse.COO)
 
 
+def test_asarray_copy():
+    x = sparse.COO.from_numpy(np.arange(4))
+    result = da.asarray(x, copy=True)
+    assert isinstance(result._meta, sparse.COO)
+    x.data[0] = 42
+    computed = result.compute()
+    assert isinstance(computed, sparse.COO)
+    np.testing.assert_array_equal(computed.todense(), np.arange(4))
+
+    with pytest.raises(ValueError, match="Unable to avoid copy"):
+        da.asarray(x, copy=False)
+
+
 def test_map_blocks():
     x = da.eye(10, chunks=5)
     y = x.map_blocks(sparse.COO.from_numpy, meta=sparse.COO.from_numpy(np.eye(1)))
