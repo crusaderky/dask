@@ -5704,15 +5704,16 @@ def test_scipy_sparse_concatenate(axis, container):
 def test_scipy_sparse_asarray_copy():
     sp = pytest.importorskip("scipy.sparse")
 
-    mtx = sp.csr_matrix([[1, 2], [3, 4]])
-    result = da.asarray(mtx, copy=True)
-    mtx.data[0] = 42
-    np.testing.assert_array_equal(
-        result.compute().toarray(), np.array([[1, 2], [3, 4]])
-    )
+    with assert_scipy_sparse_matrix_deprecated():
+        mtx = sp.csr_matrix([[1, 2], [3, 4]])
+        result = da.asarray(mtx, copy=True)
+        mtx.data[0] = 42
+        np.testing.assert_array_equal(
+            result.compute().toarray(), np.array([[1, 2], [3, 4]])
+        )
 
-    with pytest.raises(ValueError, match="Unable to avoid copy"):
-        da.asarray(mtx, copy=False)
+        with pytest.raises(ValueError, match="Unable to avoid copy"):
+            da.asarray(mtx, copy=False)
 
 
 @pytest.mark.parametrize("func", [da.asarray, da.asanyarray])
