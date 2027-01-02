@@ -501,8 +501,14 @@ def test_split_apply_combine_on_series(empty):
         assert_eq(ddf.groupby(ddkey).a.tail(), pdf.groupby(pdkey).a.tail())
         assert_eq(ddf.groupby(ddkey).a.head(), pdf.groupby(pdkey).a.head())
         for ddof in ddofs:
-            assert_eq(ddf.groupby(ddkey).a.var(ddof), pdf.groupby(pdkey).a.var(ddof))
-            assert_eq(ddf.groupby(ddkey).a.std(ddof), pdf.groupby(pdkey).a.std(ddof))
+            assert_eq(
+                ddf.groupby(ddkey).a.var(ddof=ddof),
+                pdf.groupby(pdkey).a.var(ddof=ddof),
+            )
+            assert_eq(
+                ddf.groupby(ddkey).a.std(ddof=ddof),
+                pdf.groupby(pdkey).a.std(ddof=ddof),
+            )
 
         assert_eq(ddf.groupby(ddkey).sum(), pdf.groupby(pdkey).sum())
         assert_eq(ddf.groupby(ddkey).min(), pdf.groupby(pdkey).min())
@@ -516,13 +522,13 @@ def test_split_apply_combine_on_series(empty):
 
         for ddof in ddofs:
             assert_eq(
-                ddf.groupby(ddkey).var(ddof),
-                pdf.groupby(pdkey).var(ddof),
+                ddf.groupby(ddkey).var(ddof=ddof),
+                pdf.groupby(pdkey).var(ddof=ddof),
                 check_dtype=False,
             )
             assert_eq(
-                ddf.groupby(ddkey).std(ddof),
-                pdf.groupby(pdkey).std(ddof),
+                ddf.groupby(ddkey).std(ddof=ddof),
+                pdf.groupby(pdkey).std(ddof=ddof),
                 check_dtype=False,
             )
 
@@ -559,8 +565,14 @@ def test_split_apply_combine_on_series(empty):
         )
 
         for ddof in ddofs:
-            assert_eq(ddf.a.groupby(ddkey).var(ddof), pdf.a.groupby(pdkey).var(ddof))
-            assert_eq(ddf.a.groupby(ddkey).std(ddof), pdf.a.groupby(pdkey).std(ddof))
+            assert_eq(
+                ddf.a.groupby(ddkey).var(ddof=ddof),
+                pdf.a.groupby(pdkey).var(ddof=ddof),
+            )
+            assert_eq(
+                ddf.a.groupby(ddkey).std(ddof=ddof),
+                pdf.a.groupby(pdkey).std(ddof=ddof),
+            )
 
     for i in [0, 4, 7]:
         assert_eq(ddf.groupby(ddf.b > i).a.sum(), pdf.groupby(pdf.b > i).a.sum())
@@ -615,7 +627,8 @@ def test_split_apply_combine_on_series(empty):
 
         for ddof in ddofs:
             assert_eq(
-                ddf.groupby(ddf.b > i).std(ddof), pdf.groupby(pdf.b > i).std(ddof)
+                ddf.groupby(ddf.b > i).std(ddof=ddof),
+                pdf.groupby(pdf.b > i).std(ddof=ddof),
             )
 
     for ddkey, pdkey in [
@@ -646,7 +659,10 @@ def test_split_apply_combine_on_series(empty):
         assert_eq(ddf.groupby(ddkey).prod(), pdf.groupby(pdkey).prod())
 
         for ddof in ddofs:
-            assert_eq(ddf.groupby(ddkey).b.std(ddof), pdf.groupby(pdkey).b.std(ddof))
+            assert_eq(
+                ddf.groupby(ddkey).b.std(ddof=ddof),
+                pdf.groupby(pdkey).b.std(ddof=ddof),
+            )
 
     assert sorted(ddf.groupby("b").a.sum().dask) == sorted(
         ddf.groupby("b").a.sum().dask

@@ -29,21 +29,21 @@ def df(pdf, request):
 
 
 @pytest.mark.parametrize(
-    "api,how_args",
+    "api,how_args,api_kwargs",
     [
-        ("count", ()),
-        ("mean", ()),
-        ("sum", ()),
-        ("min", ()),
-        ("max", ()),
-        ("var", ()),
-        ("var", (2,)),  # ddof
-        ("std", ()),
-        ("std", (2,)),  # ddof
-        ("median", ()),
-        ("skew", ()),
-        ("quantile", (0.5,)),
-        ("kurt", ()),
+        ("count", (), {}),
+        ("mean", (), {}),
+        ("sum", (), {}),
+        ("min", (), {}),
+        ("max", (), {}),
+        ("var", (), {}),
+        ("var", (), {"ddof": 2}),
+        ("std", (), {}),
+        ("std", (), {"ddof": 2}),
+        ("median", (), {}),
+        ("skew", (), {}),
+        ("quantile", (0.5,), {}),
+        ("kurt", (), {}),
     ],
 )
 @pytest.mark.parametrize("numeric_only", [True, False])
@@ -51,7 +51,7 @@ def df(pdf, request):
 @pytest.mark.parametrize("center", (True, False))
 @pytest.mark.parametrize("df", (1, 2), indirect=True)
 def test_rolling_apis(
-    df, pdf, window, api, how_args, min_periods, center, numeric_only
+    df, pdf, window, api, how_args, api_kwargs, min_periods, center, numeric_only
 ):
     args = (window,)
     kwargs = {
@@ -60,6 +60,7 @@ def test_rolling_apis(
     }
     how_kwargs = {
         "numeric_only": numeric_only,
+        **api_kwargs,
     }
     result = getattr(df.rolling(*args, **kwargs), api)(*how_args, **how_kwargs)
     expected = getattr(pdf.rolling(*args, **kwargs), api)(*how_args, **how_kwargs)
