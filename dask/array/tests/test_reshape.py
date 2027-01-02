@@ -91,6 +91,71 @@ def test_reshape_unknown_sizes():
         A.reshape((60, -1, -1))
 
 
+def test_reshape_copy_false():
+    array = np.arange(12)
+    dask_array = da.from_array(array, chunks=4)
+
+    # copy=False only succeeds when the input collection itself is returned.
+    same = dask_array.reshape(dask_array.shape, copy=False)
+    assert same is dask_array
+    assert_eq(same, array)
+    assert dask_array.reshape((-1,), copy=False) is dask_array
+
+    with pytest.raises(
+        ValueError,
+        match=r"reshape\(copy=False\) cannot return the original collection",
+    ):
+        dask_array.reshape((3, 4), copy=False)
+
+    scalar = da.asarray(False)
+    assert scalar.reshape((), copy=False) is scalar
+    with pytest.raises(
+        ValueError,
+        match=r"reshape\(copy=False\) cannot return the original collection",
+    ):
+        scalar.reshape((1,), copy=False)
+
+    zero = da.zeros((0,), chunks=(0,))
+    assert zero.reshape((0,), copy=False) is zero
+    assert_eq(zero.reshape((0,), copy=False), np.zeros(0))
+
+
+def test_reshape_copy_true():
+    np_x = np.arange(12)
+    x = da.from_array(np_x, chunks=4)
+
+    default = x.reshape((3, 4))
+    result = x.reshape((3, 4), copy=True)
+    assert result is not x
+    assert result.name == default.name
+    assert result.dask == default.dask
+    assert_eq(result, np_x.reshape((3, 4)))
+
+    # Shape-preserving and unknown-size fastpaths return distinct collections
+    # sharing the input graph instead of adding copy tasks.
+    same = x.reshape(x.shape, copy=True)
+    assert same is not x
+    assert same.name == x.name
+    assert same.dask is x.dask
+    assert_eq(same, np_x)
+
+    unknown = da.from_array(np_x, chunks=4)
+    unknown = unknown[unknown % 2 == 0]
+
+    assert unknown.reshape((-1,), copy=False) is unknown
+
+    copied = unknown.reshape((-1,), copy=True)
+    assert copied is not unknown
+    assert copied.name == unknown.name
+    assert copied.dask is unknown.dask
+    assert_eq(copied, np_x[::2])
+
+    # Mutating the original collection must not affect the copy=True results.
+    x[0] = 99
+    assert_eq(same, np_x)
+    assert_eq(result, np_x.reshape((3, 4)))
+
+
 @pytest.mark.parametrize(
     "inshape, inchunks, outshape, outchunks",
     [

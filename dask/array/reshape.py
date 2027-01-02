@@ -275,7 +275,7 @@ def contract_tuple(chunks, factor):
     return tuple(out)
 
 
-def reshape(x, shape, merge_chunks=True, limit=None):
+def reshape(x, shape, merge_chunks=True, limit=None, *, copy=None):
     """Reshape array to new shape
 
     Parameters
@@ -293,6 +293,11 @@ def reshape(x, shape, merge_chunks=True, limit=None):
     limit: int (optional)
         The maximum block size to target in bytes. If no limit is provided,
         it defaults to using the ``array.chunk-size`` Dask config value.
+    copy : bool, optional
+        whether or not to copy the input array. If True, the function must never return
+        the input collection. If False, the function must always return the input
+        collection and raise ValuerError if it can't. If None, the function must avoid
+        copying, if possible, and may copy otherwise. Default: None.
 
     Notes
     -----
@@ -327,14 +332,17 @@ def reshape(x, shape, merge_chunks=True, limit=None):
         # Fastpath for x.reshape(-1) on 1D arrays, allows unknown shape in x
         # for this case only.
         if len(shape) == 1 and x.ndim == 1:
-            return x
+            return x.copy() if copy else x
         missing_size = sanitize_index(x.size / reduce(mul, known_sizes, 1))
         shape = tuple(missing_size if s == -1 else s for s in shape)
 
     _sanity_checks(x, shape)
 
     if x.shape == shape:
-        return x
+        return x.copy() if copy else x
+
+    if copy is False:
+        raise ValueError("reshape(copy=False) cannot return the original collection")
 
     meta = meta_from_array(x, len(shape))
 
